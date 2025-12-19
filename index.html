@@ -7,6 +7,7 @@
     <title>SHADOW TRACKER - Classified</title>
     <link rel="manifest" href="manifest.json">
     <!-- Firebase Configuration (loaded from external file) -->
+    <!-- Note: firebase-config.js must be committed for GitHub Pages deployment -->
     <script src="firebase-config.js"></script>
     <!-- Firebase SDK -->
     <script type="module">
@@ -17,7 +18,8 @@
 
         // Get Firebase configuration from external file
         if (!window.firebaseConfig) {
-            console.error('Firebase config not found! Make sure firebase-config.js exists.');
+            console.error('Firebase config not found! Make sure firebase-config.js exists and is loaded.');
+            throw new Error('Firebase configuration is missing');
         }
         
         const firebaseConfig = window.firebaseConfig;
@@ -758,6 +760,15 @@
                     <h2>Pushover Credentials</h2>
                     <form id="settingsForm">
                         <div class="form-group full-width">
+                            <label for="settingsPushoverUsername">Pushover Username:</label>
+                            <input 
+                                type="text" 
+                                id="settingsPushoverUsername" 
+                                placeholder="Your Pushover username"
+                            />
+                        </div>
+
+                        <div class="form-group full-width">
                             <label for="settingsPushoverApiToken">Pushover API Token:</label>
                             <input 
                                 type="text" 
@@ -823,7 +834,7 @@
 
         const API_BASE_URL = 'http://72.62.94.252:8000';
         let currentUser = null;
-        let userData = null; // Contains: pushoverApiToken, pushoverUserKey, filters, isMonitoringActive
+        let userData = null; // Contains: pushoverUsername, pushoverApiToken, pushoverUserKey, filters, isMonitoringActive
 
         // Initialize
         document.addEventListener('DOMContentLoaded', async () => {
@@ -956,6 +967,7 @@
                     } else {
                         // First time user - initialize empty data
                         userData = {
+                            pushoverUsername: '',
                             pushoverApiToken: '',
                             pushoverUserKey: '',
                             filters: {},
@@ -966,6 +978,7 @@
             } catch (error) {
                 console.log('Error loading user data:', error);
                 userData = {
+                    pushoverUsername: '',
                     pushoverApiToken: '',
                     pushoverUserKey: '',
                     filters: {},
@@ -1387,6 +1400,7 @@
             if (!userData) {
                 loadUserData().then(() => {
                     if (userData) {
+                        document.getElementById('settingsPushoverUsername').value = userData.pushoverUsername || '';
                         document.getElementById('settingsPushoverApiToken').value = userData.pushoverApiToken || '';
                         document.getElementById('settingsPushoverUserKey').value = userData.pushoverUserKey || '';
                         
@@ -1399,6 +1413,7 @@
                     }
                 });
             } else {
+                document.getElementById('settingsPushoverUsername').value = userData.pushoverUsername || '';
                 document.getElementById('settingsPushoverApiToken').value = userData.pushoverApiToken || '';
                 document.getElementById('settingsPushoverUserKey').value = userData.pushoverUserKey || '';
                 
@@ -1415,6 +1430,7 @@
             e.preventDefault();
             if (!userData) await loadUserData();
             
+            const username = document.getElementById('settingsPushoverUsername').value.trim();
             const apiToken = document.getElementById('settingsPushoverApiToken').value.trim();
             const userKey = document.getElementById('settingsPushoverUserKey').value.trim();
             const messageDiv = document.getElementById('settingsMessage');
@@ -1429,6 +1445,7 @@
                 return;
             }
 
+            userData.pushoverUsername = username;
             userData.pushoverApiToken = apiToken;
             userData.pushoverUserKey = userKey;
             await saveUserData();

@@ -1,5 +1,7 @@
-# Firebase Configuration - Note: For web apps, API keys are public by design
-# Security comes from Firestore Rules and App Check, not from hiding the key
+# Firebase Configuration
+# Note: For Firebase web apps, API keys are public by design and meant to be in client-side code.
+# Security comes from Firebase Security Rules and App Check, not from hiding the key.
+# The file must be committed for GitHub Pages to work.
 # firebase-config.js
 
 # Node modules (if any)
