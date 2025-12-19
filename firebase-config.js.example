@@ -1,0 +1,13 @@
+// Firebase Configuration Template
+// Copy this file to firebase-config.js and fill in your actual values
+// DO NOT commit firebase-config.js to git
+
+window.firebaseConfig = {
+    apiKey: "YOUR_API_KEY_HERE",
+    authDomain: "avto-tracker.firebaseapp.com",
+    projectId: "avto-tracker",
+    storageBucket: "avto-tracker.firebasestorage.app",
+    messagingSenderId: "722368828922",
+    appId: "1:722368828922:web:a7619d492e2c2f09544043"
+};
+
