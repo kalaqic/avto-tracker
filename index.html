@@ -6,6 +6,51 @@
     <meta name="theme-color" content="#000000">
     <title>SHADOW TRACKER - Classified</title>
     <link rel="manifest" href="manifest.json">
+    <!-- Firebase SDK -->
+    <script type="module">
+        // Import the functions you need from the SDKs you need
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+        import { getFirestore, doc, setDoc, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
+
+        // Your web app's Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyCBPzTLbrIck1Oh7aTtuSm-7FP1MxLHzZM",
+            authDomain: "avto-tracker.firebaseapp.com",
+            projectId: "avto-tracker",
+            storageBucket: "avto-tracker.firebasestorage.app",
+            messagingSenderId: "722368828922",
+            appId: "1:722368828922:web:a7619d492e2c2f09544043"
+        };
+
+        // Check if running in a supported environment
+        const isSupportedProtocol = window.location.protocol === 'http:' || 
+                                    window.location.protocol === 'https:';
+
+        if (!isSupportedProtocol) {
+            console.warn('Firebase requires HTTP/HTTPS protocol. Please serve this app via a web server.');
+        }
+
+        try {
+            // Initialize Firebase
+            const app = initializeApp(firebaseConfig);
+            const db = getFirestore(app);
+            const auth = getAuth(app);
+
+            // Make db, auth and Firestore functions available globally
+            window.firebaseDb = db;
+            window.firebaseAuth = auth;
+            window.firebaseFirestore = { doc, setDoc, getDoc, deleteDoc };
+            window.firebaseAuthFunctions = { signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged };
+            window.firebaseReady = true;
+            
+            // Dispatch event to signal Firebase is ready
+            window.dispatchEvent(new Event('firebaseReady'));
+        } catch (error) {
+            console.error('Firebase initialization error:', error);
+            window.firebaseReady = false;
+        }
+    </script>
     <style>
         * {
             margin: 0;
@@ -392,18 +437,158 @@
         }
 
 
+        .page-view {
+            display: none;
+        }
+
+        .page-view.active {
+            display: block;
+        }
+
+        .nav-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #1a1a1a;
+            border: 1px solid #003300;
+            border-radius: 0;
+        }
+
+        .nav-bar button {
+            padding: 8px 16px;
+            font-size: 12px;
+        }
+
+        .filters-display {
+            background: #0a0a0a;
+            padding: 15px;
+            border-radius: 0;
+            margin-bottom: 20px;
+            border: 1px solid #003300;
+        }
+
+        .filters-display h3 {
+            color: #00ff00;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .filter-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #003300;
+            color: #cccccc;
+            font-size: 0.85em;
+        }
+
+        .filter-item:last-child {
+            border-bottom: none;
+        }
+
+        .filter-label {
+            font-weight: 600;
+            color: #00ff00;
+        }
+
+        .filter-value {
+            color: #ffffff;
+        }
+
+        .dashboard-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .dashboard-actions .btn {
+            flex: 1;
+        }
+
+        .first-time-message {
+            background: #1a001a;
+            border: 1px solid #ff00ff;
+            color: #ff90ff;
+            padding: 15px;
+            border-radius: 0;
+            margin-bottom: 20px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .first-time-message strong {
+            display: block;
+            margin-bottom: 10px;
+            color: #ff00ff;
+        }
+
         @media (max-width: 600px) {
             .form-grid {
                 grid-template-columns: 1fr;
+            }
+            .dashboard-actions {
+                flex-direction: column;
             }
         }
     </style>
 </head>
 <body>
+    <!-- Login Page -->
+    <div id="loginPage" class="page-view active">
     <div class="container">
         <div class="header">
-            <h1>SHADOW TRACKER</h1>
-            <p>[CLASSIFIED OPERATION]</p>
+                <h1>SHADOW TRACKER</h1>
+                <p>[CLASSIFIED OPERATION]</p>
+        </div>
+
+            <div class="card">
+                <div class="form-section">
+                    <h2>Access Control</h2>
+                    <form id="loginForm">
+                        <div class="form-group full-width">
+                            <label for="loginEmail">Email:</label>
+            <input 
+                                type="email" 
+                                id="loginEmail" 
+                                placeholder="your.email@example.com"
+                                required
+                            />
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="loginPassword">Password:</label>
+                            <input 
+                                type="password" 
+                                id="loginPassword" 
+                                placeholder="Enter your password"
+                                required
+                            />
+                        </div>
+
+                        <div id="loginMessage"></div>
+
+                        <button type="submit" class="btn btn-primary">Login</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Page -->
+    <div id="dashboardPage" class="page-view">
+        <div class="container">
+            <div class="header">
+                <h1>SHADOW TRACKER</h1>
+                <p>[CLASSIFIED OPERATION]</p>
+            </div>
+
+            <div class="nav-bar">
+                <button class="btn btn-primary" onclick="showSettings()">Settings</button>
+                <button class="btn btn-danger" onclick="handleLogout()">Logout</button>
         </div>
 
         <div class="api-status" id="apiStatus">
@@ -412,6 +597,197 @@
         </div>
 
         <div class="card">
+                <div class="form-section">
+                    <h2>Current Filters</h2>
+                    <div class="filters-display" id="filtersDisplay">
+                        <div class="filter-item">
+                            <span class="filter-label">Brand:</span>
+                            <span class="filter-value" id="displayBrand">-</span>
+                        </div>
+                        <div class="filter-item">
+                            <span class="filter-label">Model:</span>
+                            <span class="filter-value" id="displayModel">-</span>
+                        </div>
+                        <div class="filter-item">
+                            <span class="filter-label">Price Range:</span>
+                            <span class="filter-value" id="displayPrice">-</span>
+                        </div>
+                        <div class="filter-item">
+                            <span class="filter-label">Year Range:</span>
+                            <span class="filter-value" id="displayYear">-</span>
+                        </div>
+                        <div class="filter-item">
+                            <span class="filter-label">Max Mileage:</span>
+                            <span class="filter-value" id="displayMileage">-</span>
+                        </div>
+                        <div class="filter-item">
+                            <span class="filter-label">Fuel Type:</span>
+                            <span class="filter-value" id="displayFuel">-</span>
+                        </div>
+                    </div>
+
+                    <div id="changeFiltersSection" style="display: none;">
+                        <div class="form-section">
+                            <h2>Search Filters</h2>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="brand">Brand:</label>
+                                    <select id="brand">
+                                        <option value="">All Brands</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="model">Model:</label>
+                                    <select id="model" disabled>
+                                        <option value="">Select Brand First</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="priceRange">Price Range:</label>
+                                    <select id="priceRange">
+                                        <option value="">All Prices</option>
+                                        <option value="akcija">With Discount Price</option>
+                                        <option value="brez">Without Price</option>
+                                        <option value="0-1000">Up to 1,000 €</option>
+                                        <option value="1000-2500">1,000 € - 2,500 €</option>
+                                        <option value="2500-5000">2,500 € - 5,000 €</option>
+                                        <option value="5000-7500">5,000 € - 7,500 €</option>
+                                        <option value="7500-10000">7,500 € - 10,000 €</option>
+                                        <option value="10000-12500">10,000 € - 12,500 €</option>
+                                        <option value="12500-15000">12,500 € - 15,000 €</option>
+                                        <option value="15000-20000">15,000 € - 20,000 €</option>
+                                        <option value="20000-25000">20,000 € - 25,000 €</option>
+                                        <option value="25000-30000">25,000 € - 30,000 €</option>
+                                        <option value="30000-40000">30,000 € - 40,000 €</option>
+                                        <option value="40000-50000">40,000 € - 50,000 €</option>
+                                        <option value="100000+">Over 100,000 €</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="advanced-filters">
+                                <button type="button" class="toggle-advanced" onclick="toggleAdvanced()">
+                                    <span id="toggleIcon">+</span>
+                                    <span>Add More Filters</span>
+                                </button>
+                                <div class="advanced-content" id="advancedContent">
+                                    <div class="form-grid">
+                                        <div class="form-group">
+                                            <label for="letnikMin">Min Year:</label>
+                                            <input 
+                                                type="number" 
+                                                id="letnikMin" 
+                                                placeholder="2000"
+                                                min="1900"
+                                                max="2090"
+                                            />
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label for="letnikMax">Max Year:</label>
+                                            <input 
+                                                type="number" 
+                                                id="letnikMax" 
+                                                placeholder="2024"
+                                                min="1900"
+                                                max="2090"
+                                            />
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label for="kmMax">Max Mileage (km):</label>
+                                            <input 
+                                                type="number" 
+                                                id="kmMax" 
+                                                placeholder="100000"
+                                                min="0"
+                                            />
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label for="bencin">Fuel Type:</label>
+                                            <select id="bencin">
+                                                <option value="0">All</option>
+                                                <option value="201">Petrol</option>
+                                                <option value="202">Diesel</option>
+                                                <option value="207">Electric</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="button" class="btn btn-primary" onclick="saveFilters()">Save Filters</button>
+                            <button type="button" class="btn btn-danger" onclick="cancelFilterChange()" style="margin-top: 10px;">Cancel</button>
+                        </div>
+                    </div>
+
+                    <div id="dashboardMessage"></div>
+
+                    <div class="dashboard-actions">
+                        <button type="button" class="btn btn-primary" id="changeFiltersBtn" onclick="changeFilters()">Change Filters</button>
+                        <button type="button" class="btn btn-primary" id="startMonitoringBtn" onclick="startMonitoring()">Start Monitoring</button>
+                        <button type="button" class="btn btn-danger" id="stopMonitoringBtn" onclick="stopMonitoring()" style="display: none;">Stop Monitoring</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Page -->
+    <div id="settingsPage" class="page-view">
+        <div class="container">
+            <div class="header">
+                <h1>SHADOW TRACKER</h1>
+                <p>[CLASSIFIED OPERATION]</p>
+            </div>
+
+            <div class="nav-bar">
+                <button class="btn btn-primary" onclick="showDashboard()">Dashboard</button>
+                <button class="btn btn-danger" onclick="handleLogout()">Logout</button>
+            </div>
+
+            <div class="card">
+                <div id="firstTimeMessage" class="first-time-message" style="display: none;">
+                    <strong>First Time Setup Required</strong>
+                    Please enter your Pushover credentials below to start using SHADOW TRACKER.
+                </div>
+
+                <div class="form-section">
+                    <h2>Pushover Credentials</h2>
+                    <form id="settingsForm">
+                        <div class="form-group full-width">
+                            <label for="settingsPushoverApiToken">Pushover API Token:</label>
+                            <input 
+                                type="text" 
+                                id="settingsPushoverApiToken" 
+                                placeholder="Your Pushover API token"
+                            />
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="settingsPushoverUserKey">Pushover User Key:</label>
+                            <input 
+                                type="text" 
+                                id="settingsPushoverUserKey" 
+                                placeholder="Your Pushover user key"
+                            />
+                        </div>
+
+                        <div id="settingsMessage"></div>
+
+                        <button type="submit" class="btn btn-primary">Save Credentials</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden old content removed -->
+
+    <script>
             <div class="credentials-section" id="credentialsSection" style="display: none;">
                 <h3>Saved Credentials</h3>
                 <div class="credentials-info">
@@ -591,16 +967,81 @@
         };
 
         const API_BASE_URL = 'http://72.62.94.252:8000';
-        let savedCredentials = JSON.parse(localStorage.getItem('credentials') || '{}');
+        let currentUser = null;
+        let userData = null; // Contains: pushoverApiToken, pushoverUserKey, filters, isMonitoringActive
 
         // Initialize
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
             initializeBrands();
-            loadSavedCredentials();
-            checkApiStatus();
-            setInterval(checkApiStatus, 10000);
             registerServiceWorker();
+            
+            // Wait for Firebase to be ready
+            if (window.firebaseReady) {
+                await initializeAuth();
+            } else {
+                window.addEventListener('firebaseReady', async () => {
+                    await initializeAuth();
+                }, { once: true });
+            }
         });
+
+        // Initialize authentication state listener
+        async function initializeAuth() {
+            // Wait for Firebase to be ready
+            if (!window.firebaseAuth || !window.firebaseAuthFunctions) {
+                await new Promise((resolve) => {
+                    if (window.firebaseReady && window.firebaseAuth && window.firebaseAuthFunctions) {
+                        resolve();
+                    } else {
+                        window.addEventListener('firebaseReady', () => {
+                            setTimeout(resolve, 100); // Small delay to ensure everything is loaded
+                        }, { once: true });
+                    }
+                });
+            }
+
+            if (window.firebaseAuth && window.firebaseAuthFunctions) {
+                const { onAuthStateChanged } = window.firebaseAuthFunctions;
+                onAuthStateChanged(window.firebaseAuth, async (user) => {
+                    console.log('Auth state changed:', user ? 'User logged in' : 'User logged out');
+                    if (user) {
+                        currentUser = user;
+                        await loadUserData();
+                        showDashboard();
+                    } else {
+                        currentUser = null;
+                        userData = null;
+                        showLoginPage();
+                    }
+                });
+            } else {
+                console.error('Firebase auth not available');
+            }
+        }
+
+        // Page Navigation Functions
+        function showLoginPage() {
+            document.querySelectorAll('.page-view').forEach(page => page.classList.remove('active'));
+            document.getElementById('loginPage').classList.add('active');
+        }
+
+        function showDashboard() {
+            document.querySelectorAll('.page-view').forEach(page => page.classList.remove('active'));
+            document.getElementById('dashboardPage').classList.add('active');
+            if (currentUser) {
+                updateDashboard();
+                checkApiStatus();
+            }
+        }
+
+        function showSettings() {
+            document.querySelectorAll('.page-view').forEach(page => page.classList.remove('active'));
+            document.getElementById('settingsPage').classList.add('active');
+            if (currentUser) {
+                loadSettings();
+            }
+        }
+
 
         // Register Service Worker for PWA
         function registerServiceWorker() {
@@ -644,14 +1085,595 @@
             });
         }
 
-        function loadSavedCredentials() {
-            if (savedCredentials.userId && savedCredentials.pushoverApiToken && savedCredentials.pushoverUserKey) {
-                document.getElementById('credentialsSection').style.display = 'block';
-                document.getElementById('credentialsForm').style.display = 'none';
-                document.getElementById('userId').value = savedCredentials.userId;
-                document.getElementById('pushoverApiToken').value = savedCredentials.pushoverApiToken;
-                document.getElementById('pushoverUserKey').value = savedCredentials.pushoverUserKey;
+        // Load user data from Firestore (one document per user)
+        async function loadUserData() {
+            if (!currentUser) return;
+
+            try {
+                if (window.firebaseDb && window.firebaseFirestore) {
+                    const { doc, getDoc } = window.firebaseFirestore;
+                    const userDocRef = doc(window.firebaseDb, 'users', currentUser.uid);
+                    const userDocSnap = await getDoc(userDocRef);
+                    
+                    if (userDocSnap.exists()) {
+                        userData = userDocSnap.data();
+                        console.log('User data loaded from Firestore');
+                    } else {
+                        // First time user - initialize empty data
+                        userData = {
+                            pushoverApiToken: '',
+                            pushoverUserKey: '',
+                            filters: {},
+                            isMonitoringActive: false
+                        };
+                    }
+                }
+            } catch (error) {
+                console.log('Error loading user data:', error);
+                userData = {
+                    pushoverApiToken: '',
+                    pushoverUserKey: '',
+                    filters: {},
+                    isMonitoringActive: false
+                };
             }
+        }
+
+        // Save user data to Firestore
+        async function saveUserData() {
+            if (!currentUser || !userData) return;
+
+            try {
+                if (window.firebaseDb && window.firebaseFirestore) {
+                    const { doc, setDoc } = window.firebaseFirestore;
+                    const userDocRef = doc(window.firebaseDb, 'users', currentUser.uid);
+                    await setDoc(userDocRef, {
+                        ...userData,
+                        email: currentUser.email,
+                        lastUpdated: new Date().toISOString()
+                    }, { merge: true });
+                    console.log('User data saved to Firestore');
+                }
+            } catch (error) {
+                console.log('Error saving user data:', error);
+            }
+        }
+
+        // Login handler
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            const messageDiv = document.getElementById('loginMessage');
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+
+            if (!email || !password) {
+                messageDiv.innerHTML = `<div class="message error"><strong>Error:</strong><br>Please enter both email and password.</div>`;
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Logging in...';
+            messageDiv.innerHTML = '';
+
+            try {
+                // Wait for Firebase to be ready if not already
+                if (!window.firebaseAuth || !window.firebaseAuthFunctions) {
+                    await new Promise((resolve) => {
+                        if (window.firebaseReady) {
+                            resolve();
+                        } else {
+                            window.addEventListener('firebaseReady', resolve, { once: true });
+                        }
+                    });
+                }
+
+                if (window.firebaseAuth && window.firebaseAuthFunctions) {
+                    const { signInWithEmailAndPassword } = window.firebaseAuthFunctions;
+                    await signInWithEmailAndPassword(window.firebaseAuth, email, password);
+                    console.log('Login successful');
+                    // Auth state change will handle navigation
+                } else {
+                    throw new Error('Firebase authentication is not available. Please refresh the page.');
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                let errorMessage = 'Login failed. ';
+                if (error.code === 'auth/user-not-found') {
+                    errorMessage += 'User not found.';
+                } else if (error.code === 'auth/wrong-password') {
+                    errorMessage += 'Incorrect password.';
+                } else if (error.code === 'auth/invalid-email') {
+                    errorMessage += 'Invalid email address.';
+                } else if (error.code === 'auth/user-disabled') {
+                    errorMessage += 'This account has been disabled.';
+                } else {
+                    errorMessage += error.message || 'Please check your credentials and try again.';
+                }
+                messageDiv.innerHTML = `<div class="message error"><strong>Error:</strong><br>${errorMessage}</div>`;
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Login';
+            }
+        });
+
+        // Logout handler
+        async function handleLogout() {
+            try {
+                if (window.firebaseAuth && window.firebaseAuthFunctions) {
+                    const { signOut } = window.firebaseAuthFunctions;
+                    await signOut(window.firebaseAuth);
+                    // Auth state change will handle navigation
+                }
+            } catch (error) {
+                console.log('Logout error:', error);
+            }
+        }
+
+        // Update dashboard display
+        async function updateDashboard() {
+            if (!userData) await loadUserData();
+            if (!userData) return;
+
+            // Display current filters
+            displayFilters(userData.filters || {});
+
+            // Show monitoring state
+            if (userData.isMonitoringActive) {
+                document.getElementById('startMonitoringBtn').style.display = 'none';
+                document.getElementById('stopMonitoringBtn').style.display = 'block';
+            } else {
+                document.getElementById('startMonitoringBtn').style.display = 'block';
+                document.getElementById('stopMonitoringBtn').style.display = 'none';
+            }
+
+            // Check if credentials are set
+            if (!userData.pushoverApiToken || !userData.pushoverUserKey) {
+                document.getElementById('dashboardMessage').innerHTML = `
+                    <div class="message error">
+                        <strong>Setup Required:</strong><br>
+                        Please configure your Pushover credentials in Settings to start monitoring.
+                    </div>
+                `;
+            } else {
+                document.getElementById('dashboardMessage').innerHTML = '';
+            }
+        }
+
+        // Display filters in dashboard
+        function displayFilters(filters) {
+            const brand = filters.znamka && filters.znamka[0] ? filters.znamka[0] : 'All';
+            const model = filters.model || 'All';
+            const price = formatPriceRange(filters);
+            const year = formatYearRange(filters);
+            const mileage = filters.kmMax ? `${filters.kmMax.toLocaleString()} km` : 'No limit';
+            const fuel = formatFuelType(filters.bencin);
+
+            document.getElementById('displayBrand').textContent = brand;
+            document.getElementById('displayModel').textContent = model;
+            document.getElementById('displayPrice').textContent = price;
+            document.getElementById('displayYear').textContent = year;
+            document.getElementById('displayMileage').textContent = mileage;
+            document.getElementById('displayFuel').textContent = fuel;
+        }
+
+        function formatPriceRange(filters) {
+            if (filters.subcenaMIN === 1 && filters.subcenaMAX === 1) return 'With Discount';
+            if (filters.subcenaMIN === 2 && filters.subcenaMAX === 2) return 'Without Price';
+            if (filters.subcenaMIN && filters.subcenaMAX) {
+                return `${filters.subcenaMIN.toLocaleString()} € - ${filters.subcenaMAX.toLocaleString()} €`;
+            }
+            return 'All Prices';
+        }
+
+        function formatYearRange(filters) {
+            if (filters.letnikMin && filters.letnikMax) {
+                return `${filters.letnikMin} - ${filters.letnikMax}`;
+            }
+            if (filters.letnikMin) return `From ${filters.letnikMin}`;
+            if (filters.letnikMax) return `Up to ${filters.letnikMax}`;
+            return 'All Years';
+        }
+
+        function formatFuelType(bencin) {
+            const types = { 201: 'Petrol', 202: 'Diesel', 207: 'Electric' };
+            return types[bencin] || 'All';
+        }
+
+        // Change filters - unlock form
+        function changeFilters() {
+            document.getElementById('changeFiltersSection').style.display = 'block';
+            document.getElementById('changeFiltersBtn').style.display = 'none';
+            if (userData && userData.filters) {
+                restoreFormState(userData.filters);
+            }
+        }
+
+        // Cancel filter change
+        function cancelFilterChange() {
+            document.getElementById('changeFiltersSection').style.display = 'none';
+            document.getElementById('changeFiltersBtn').style.display = 'block';
+        }
+
+        // Save filters
+        async function saveFilters() {
+            if (!userData) await loadUserData();
+            if (!userData) return;
+
+            const filters = buildFiltersFromForm();
+            userData.filters = filters;
+            await saveUserData();
+            
+            document.getElementById('changeFiltersSection').style.display = 'none';
+            document.getElementById('changeFiltersBtn').style.display = 'block';
+            displayFilters(filters);
+            
+            document.getElementById('dashboardMessage').innerHTML = `
+                <div class="message success">
+                    <strong>Filters Saved</strong><br>
+                    Your filters have been updated successfully.
+                </div>
+            `;
+        }
+
+        // Build filters object from form
+        function buildFiltersFromForm() {
+            const brand = document.getElementById('brand').value;
+            const model = document.getElementById('model').value;
+            const priceRange = document.getElementById('priceRange').value;
+
+            const filters = {
+                znamka: brand ? [brand] : [''],
+                model: model || ''
+            };
+
+            // Map price range
+            if (priceRange) {
+                const priceMap = {
+                    'akcija': { subcenaMIN: 1, subcenaMAX: 1 },
+                    'brez': { subcenaMIN: 2, subcenaMAX: 2 },
+                    '0-1000': { subcenaMIN: 3, subcenaMAX: 1000 },
+                    '1000-2500': { subcenaMIN: 1000, subcenaMAX: 2500 },
+                    '2500-5000': { subcenaMIN: 2500, subcenaMAX: 5000 },
+                    '5000-7500': { subcenaMIN: 5000, subcenaMAX: 7500 },
+                    '7500-10000': { subcenaMIN: 7500, subcenaMAX: 10000 },
+                    '10000-12500': { subcenaMIN: 10000, subcenaMAX: 12500 },
+                    '12500-15000': { subcenaMIN: 12500, subcenaMAX: 15000 },
+                    '15000-20000': { subcenaMIN: 15000, subcenaMAX: 20000 },
+                    '20000-25000': { subcenaMIN: 20000, subcenaMAX: 25000 },
+                    '25000-30000': { subcenaMIN: 25000, subcenaMAX: 30000 },
+                    '30000-40000': { subcenaMIN: 30000, subcenaMAX: 40000 },
+                    '40000-50000': { subcenaMIN: 40000, subcenaMAX: 50000 },
+                    '100000+': { subcenaMIN: 100000, subcenaMAX: 999999 }
+                };
+                
+                if (priceMap[priceRange]) {
+                    filters.subcenaMIN = priceMap[priceRange].subcenaMIN;
+                    filters.subcenaMAX = priceMap[priceRange].subcenaMAX;
+                }
+            }
+
+            // Add advanced filters
+            const letnikMin = document.getElementById('letnikMin').value;
+            const letnikMax = document.getElementById('letnikMax').value;
+            const kmMax = document.getElementById('kmMax').value;
+            const bencin = document.getElementById('bencin').value;
+
+            if (letnikMin) filters.letnikMin = parseInt(letnikMin);
+            if (letnikMax) filters.letnikMax = parseInt(letnikMax);
+            if (kmMax) filters.kmMax = parseInt(kmMax);
+            if (bencin && bencin !== '0') filters.bencin = parseInt(bencin);
+
+            return filters;
+        }
+
+        // Restore form values from saved filters
+        function restoreFormState(filters) {
+            if (!filters) return;
+
+            // Restore brand
+            if (filters.znamka && filters.znamka[0]) {
+                const brand = filters.znamka[0];
+                document.getElementById('brand').value = brand;
+                // Trigger change to load models
+                document.getElementById('brand').dispatchEvent(new Event('change'));
+                
+                // Restore model after a short delay to allow models to load
+                setTimeout(() => {
+                    if (filters.model) {
+                        document.getElementById('model').value = filters.model;
+                    }
+                }, 100);
+            }
+
+            // Restore price range
+            if (filters.subcenaMIN !== undefined && filters.subcenaMAX !== undefined) {
+                const priceRange = findPriceRange(filters.subcenaMIN, filters.subcenaMAX);
+                if (priceRange) {
+                    document.getElementById('priceRange').value = priceRange;
+                }
+            }
+
+            // Restore advanced filters
+            if (filters.letnikMin) {
+                document.getElementById('letnikMin').value = filters.letnikMin;
+            }
+            if (filters.letnikMax) {
+                document.getElementById('letnikMax').value = filters.letnikMax;
+            }
+            if (filters.kmMax) {
+                document.getElementById('kmMax').value = filters.kmMax;
+            }
+            if (filters.bencin) {
+                document.getElementById('bencin').value = filters.bencin;
+            }
+        }
+
+        // Start monitoring
+        async function startMonitoring() {
+            if (!userData) await loadUserData();
+            if (!userData || !userData.pushoverApiToken || !userData.pushoverUserKey) {
+                document.getElementById('dashboardMessage').innerHTML = `
+                    <div class="message error">
+                        <strong>Setup Required:</strong><br>
+                        Please configure your Pushover credentials in Settings first.
+                    </div>
+                `;
+                return;
+            }
+
+            if (!userData.filters || !userData.filters.znamka) {
+                document.getElementById('dashboardMessage').innerHTML = `
+                    <div class="message error">
+                        <strong>Filters Required:</strong><br>
+                        Please configure your search filters first.
+                    </div>
+                `;
+                return;
+            }
+
+            const messageDiv = document.getElementById('dashboardMessage');
+            messageDiv.innerHTML = '';
+
+            try {
+                // Start monitoring service
+                const startResponse = await fetch(`${API_BASE_URL}/api/monitoring/start`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                if (!startResponse.ok) {
+                    console.warn('Start monitoring endpoint not available, continuing...');
+                }
+
+                // Register/update user with API
+                const response = await fetch(`${API_BASE_URL}/api/users/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: currentUser.uid,
+                        pushover_api_token: userData.pushoverApiToken,
+                        pushover_user_key: userData.pushoverUserKey,
+                        filters: userData.filters,
+                        notify_on_first_scrape: false
+                    }),
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.detail || 'Registration failed');
+                }
+
+                // Update user data
+                userData.isMonitoringActive = true;
+                await saveUserData();
+                await updateDashboard();
+
+                messageDiv.innerHTML = `
+                    <div class="message success">
+                        <strong>Monitoring Started</strong><br>
+                        ${data.message || 'Monitoring is now active'}
+                    </div>
+                `;
+            } catch (error) {
+                messageDiv.innerHTML = `
+                    <div class="message error">
+                        <strong>Error:</strong><br>
+                        ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // Stop monitoring
+        async function stopMonitoring() {
+            if (!confirm('Are you sure you want to stop monitoring? This will stop monitoring for your account only.')) {
+                return;
+            }
+
+            if (!userData) await loadUserData();
+            const messageDiv = document.getElementById('dashboardMessage');
+            messageDiv.innerHTML = '';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/users/${encodeURIComponent(currentUser.uid)}`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                if (response.ok || response.status === 404) {
+                    userData.isMonitoringActive = false;
+                    await saveUserData();
+                    await updateDashboard();
+                    
+                    messageDiv.innerHTML = `
+                        <div class="message info">
+                            <strong>Monitoring Stopped</strong><br>
+                            Monitoring has been stopped for your account.
+                        </div>
+                    `;
+                } else {
+                    const data = await response.json().catch(() => ({}));
+                    throw new Error(data.detail || 'Failed to stop monitoring');
+                }
+            } catch (error) {
+                messageDiv.innerHTML = `
+                    <div class="message error">
+                        <strong>Error:</strong><br>
+                        ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // Settings page functions
+        function loadSettings() {
+            if (!userData) {
+                loadUserData().then(() => {
+                    if (userData) {
+                        document.getElementById('settingsPushoverApiToken').value = userData.pushoverApiToken || '';
+                        document.getElementById('settingsPushoverUserKey').value = userData.pushoverUserKey || '';
+                        
+                        // Show first-time message if credentials are missing
+                        if (!userData.pushoverApiToken || !userData.pushoverUserKey) {
+                            document.getElementById('firstTimeMessage').style.display = 'block';
+                        } else {
+                            document.getElementById('firstTimeMessage').style.display = 'none';
+                        }
+                    }
+                });
+            } else {
+                document.getElementById('settingsPushoverApiToken').value = userData.pushoverApiToken || '';
+                document.getElementById('settingsPushoverUserKey').value = userData.pushoverUserKey || '';
+                
+                if (!userData.pushoverApiToken || !userData.pushoverUserKey) {
+                    document.getElementById('firstTimeMessage').style.display = 'block';
+                } else {
+                    document.getElementById('firstTimeMessage').style.display = 'none';
+                }
+            }
+        }
+
+        // Settings form handler
+        document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!userData) await loadUserData();
+            
+            const apiToken = document.getElementById('settingsPushoverApiToken').value.trim();
+            const userKey = document.getElementById('settingsPushoverUserKey').value.trim();
+            const messageDiv = document.getElementById('settingsMessage');
+
+            if (!apiToken || !userKey) {
+                messageDiv.innerHTML = `
+                    <div class="message error">
+                        <strong>Error:</strong><br>
+                        Please fill in both Pushover API Token and User Key.
+                    </div>
+                `;
+                return;
+            }
+
+            userData.pushoverApiToken = apiToken;
+            userData.pushoverUserKey = userKey;
+            await saveUserData();
+
+            document.getElementById('firstTimeMessage').style.display = 'none';
+            messageDiv.innerHTML = `
+                <div class="message success">
+                    <strong>Credentials Saved</strong><br>
+                    Your Pushover credentials have been saved successfully.
+                </div>
+            `;
+        });
+
+        // Helper function to find price range from min/max values
+        function findPriceRange(min, max) {
+            const priceMap = {
+                'akcija': { subcenaMIN: 1, subcenaMAX: 1 },
+                'brez': { subcenaMIN: 2, subcenaMAX: 2 },
+                '0-1000': { subcenaMIN: 3, subcenaMAX: 1000 },
+                '1000-2500': { subcenaMIN: 1000, subcenaMAX: 2500 },
+                '2500-5000': { subcenaMIN: 2500, subcenaMAX: 5000 },
+                '5000-7500': { subcenaMIN: 5000, subcenaMAX: 7500 },
+                '7500-10000': { subcenaMIN: 7500, subcenaMAX: 10000 },
+                '10000-12500': { subcenaMIN: 10000, subcenaMAX: 12500 },
+                '12500-15000': { subcenaMIN: 12500, subcenaMAX: 15000 },
+                '15000-20000': { subcenaMIN: 15000, subcenaMAX: 20000 },
+                '20000-25000': { subcenaMIN: 20000, subcenaMAX: 25000 },
+                '25000-30000': { subcenaMIN: 25000, subcenaMAX: 30000 },
+                '30000-40000': { subcenaMIN: 30000, subcenaMAX: 40000 },
+                '40000-50000': { subcenaMIN: 40000, subcenaMAX: 50000 },
+                '100000+': { subcenaMIN: 100000, subcenaMAX: 999999 }
+            };
+
+            for (const [key, value] of Object.entries(priceMap)) {
+                if (value.subcenaMIN === min && value.subcenaMAX === max) {
+                    return key;
+                }
+            }
+            return '';
+        }
+
+        // Save monitoring state to Firebase Firestore
+        async function saveMonitoringState(filters) {
+            if (!savedCredentials.userId) return;
+
+            const state = {
+                isActive: true,
+                filters: filters,
+                userId: savedCredentials.userId,
+                timestamp: new Date().toISOString()
+            };
+
+            try {
+                // Try Firebase Firestore first
+                if (window.firebaseDb && window.firebaseFirestore) {
+                    try {
+                        const { doc, setDoc } = window.firebaseFirestore;
+                        const docRef = doc(window.firebaseDb, 'monitoring', savedCredentials.userId);
+                        await setDoc(docRef, state);
+                        console.log('State saved to Firebase');
+                    } catch (firebaseError) {
+                        console.log('Firebase error, using localStorage fallback:', firebaseError);
+                    }
+                }
+
+                // Also save to localStorage as backup
+                localStorage.setItem(`monitoring_${savedCredentials.userId}`, JSON.stringify(state));
+            } catch (error) {
+                console.log('Error saving state:', error);
+                localStorage.setItem(`monitoring_${savedCredentials.userId}`, JSON.stringify(state));
+            }
+
+            monitoringState = state;
+        }
+
+        // Clear monitoring state from Firebase Firestore
+        async function clearMonitoringState() {
+            if (!savedCredentials.userId) return;
+
+            try {
+                // Try Firebase Firestore first
+                if (window.firebaseDb && window.firebaseFirestore) {
+                    try {
+                        const { doc, deleteDoc } = window.firebaseFirestore;
+                        const docRef = doc(window.firebaseDb, 'monitoring', savedCredentials.userId);
+                        await deleteDoc(docRef);
+                        console.log('State cleared from Firebase');
+                    } catch (firebaseError) {
+                        console.log('Firebase error, clearing localStorage:', firebaseError);
+                    }
+                }
+
+                // Clear localStorage
+                localStorage.removeItem(`monitoring_${savedCredentials.userId}`);
+            } catch (error) {
+                console.log('Error clearing state:', error);
+                localStorage.removeItem(`monitoring_${savedCredentials.userId}`);
+            }
+
+            monitoringState = { isActive: false, filters: {} };
         }
 
         function showCredentialsForm() {
@@ -795,6 +1817,9 @@
                 submitBtn.style.display = 'none';
                 document.getElementById('stopBtn').style.display = 'block';
 
+                // Save monitoring state and filters
+                await saveMonitoringState(filters);
+
             } catch (error) {
                 messageDiv.innerHTML = `
                     <div class="message error">
@@ -845,6 +1870,9 @@
                     `;
                     stopBtn.style.display = 'none';
                     document.getElementById('submitBtn').style.display = 'block';
+                    
+                    // Clear monitoring state
+                    await clearMonitoringState();
                 } else {
                     const data = await response.json().catch(() => ({}));
                     throw new Error(data.detail || 'Failed to stop monitoring');
