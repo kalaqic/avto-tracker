@@ -1,5 +1,6 @@
-# Firebase Configuration (contains sensitive API keys)
-firebase-config.js
+# Firebase Configuration - Note: For web apps, API keys are public by design
+# Security comes from Firestore Rules and App Check, not from hiding the key
+# firebase-config.js
 
 # Node modules (if any)
 node_modules/
